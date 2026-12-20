@@ -2,7 +2,6 @@ name: build
 
 on:
   push:
-    branches: [main, master]
   pull_request:
   workflow_dispatch:
 
@@ -19,13 +18,26 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Make gradlew executable
-        run: chmod +x gradlew
+      # Finds the folder that contains gradlew, even if the project sits in a subfolder of the repo.
+      - name: Locate project
+        run: |
+          GRADLEW=$(find . -maxdepth 3 -name gradlew -not -path './.git/*' | head -n 1)
+          if [ -z "$GRADLEW" ]; then
+            echo "No gradlew found. Files in repo:"; ls -la; exit 1
+          fi
+          DIR=$(dirname "$GRADLEW")
+          echo "Project dir: $DIR"
+          echo "PROJECT_DIR=$DIR" >> "$GITHUB_ENV"
 
       - name: Build
-        run: ./gradlew build --no-daemon
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon
 
       - uses: actions/upload-artifact@v4
         with:
           name: saturn-jar
-          path: build/libs/*.jar
+          path: |
+            ${{ env.PROJECT_DIR }}/build/libs/*.jar
+            !${{ env.PROJECT_DIR }}/build/libs/*-sources.jar
