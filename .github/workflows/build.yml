@@ -18,10 +18,19 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # If the project was uploaded as a .zip, unpack it first.
+      - name: Unzip project if needed
+        run: |
+          if [ -z "$(find . -maxdepth 3 -name gradlew -not -path './.git/*')" ]; then
+            for z in *.zip; do
+              [ -e "$z" ] && unzip -q -o "$z" -d unpacked
+            done
+          fi
+
       # Finds the folder that contains gradlew, even if the project sits in a subfolder of the repo.
       - name: Locate project
         run: |
-          GRADLEW=$(find . -maxdepth 3 -name gradlew -not -path './.git/*' | head -n 1)
+          GRADLEW=$(find . -maxdepth 4 -name gradlew -not -path './.git/*' | head -n 1)
           if [ -z "$GRADLEW" ]; then
             echo "No gradlew found. Files in repo:"; ls -la; exit 1
           fi
